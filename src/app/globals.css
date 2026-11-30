@@ -161,3 +161,62 @@ input {
     transform: none;
   }
 }
+
+/* ============================================================
+   v2.14 — Dải màu đá quý cho nấc tiến độ trong ngày
+   Đậm dần theo số câu, sắc xoay dần: ngọc trai → vàng hồng →
+   hổ phách → hồng ngọc → thạch anh tím. Một bộ màu dùng cho cả
+   giao diện sáng và tối (đã kiểm tra độ tương phản chữ ở giữa ô).
+   ============================================================ */
+:root {
+  --gem-pearl-a: 246 226 204;
+  --gem-pearl-b: 230 195 160;
+  --gem-pearl-ink: 90 65 48;
+  --gem-rose-a: 249 205 181;
+  --gem-rose-b: 233 156 124;
+  --gem-rose-ink: 74 42 28;
+  --gem-amber-a: 255 192 114;
+  --gem-amber-b: 238 112 53;
+  --gem-amber-ink: 58 30 14;
+  --gem-ruby-a: 224 99 127;
+  --gem-ruby-b: 160 36 73;
+  --gem-ruby-ink: 255 255 255;
+  --gem-amethyst-a: 152 120 230;
+  --gem-amethyst-b: 85 52 180;
+  --gem-amethyst-ink: 255 255 255;
+}
+
+.gem-pearl { --ga: var(--gem-pearl-a); --gb: var(--gem-pearl-b); --gi: var(--gem-pearl-ink); }
+.gem-rose { --ga: var(--gem-rose-a); --gb: var(--gem-rose-b); --gi: var(--gem-rose-ink); }
+.gem-amber { --ga: var(--gem-amber-a); --gb: var(--gem-amber-b); --gi: var(--gem-amber-ink); }
+.gem-ruby { --ga: var(--gem-ruby-a); --gb: var(--gem-ruby-b); --gi: var(--gem-ruby-ink); }
+.gem-amethyst { --ga: var(--gem-amethyst-a); --gb: var(--gem-amethyst-b); --gi: var(--gem-amethyst-ink); }
+
+/* Ô lịch, chấm chú thích: nền chuyển màu chéo, chữ theo màu riêng của từng viên */
+.gem-fill {
+  background: linear-gradient(135deg, rgb(var(--ga)), rgb(var(--gb)));
+  color: rgb(var(--gi));
+}
+
+/* Hai đầu dải màu cho vòng tròn SVG */
+.gem-stop-a { stop-color: rgb(var(--ga)); }
+.gem-stop-b { stop-color: rgb(var(--gb)); }
+
+/* Lên nấc: vòng nảy nhẹ và toả một quầng sáng đúng màu viên vừa đạt.
+   Máy bật "giảm chuyển động" thì khối ở trên đã tắt hết hiệu ứng. */
+.gem-levelup {
+  animation: gem-levelup 700ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes gem-levelup {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.gem-burst {
+  background: radial-gradient(circle, rgb(var(--ga) / 0.85) 35%, rgb(var(--gb) / 0) 70%);
+  animation: gem-burst 900ms ease-out forwards;
+}
+@keyframes gem-burst {
+  from { opacity: 0.9; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(2.2); }
+}

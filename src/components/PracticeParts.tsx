@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { badgeLabel } from '@/lib/scoring';
 import Mascot from '@/components/Mascot';
 import GoalRing from '@/components/GoalRing';
+import { TIERS, levelUpMessage, fillClass } from '@/lib/goalTier';
 import type { Card, Feedback } from '@/lib/types';
 
 export function StatusBar({
@@ -269,14 +270,30 @@ export function FixSheet({
   );
 }
 
-export function GoalToast({ goal }: { goal: number }) {
+/**
+ * Thông báo khi lên nấc. Mặc định (level 3) vẫn là "Xong mục tiêu hôm nay" như trước.
+ * v2.14: mỗi nấc là một viên đá quý; chấm màu bên cạnh tiêu đề đúng màu viên vừa mở.
+ */
+export function GoalToast({ goal, level = 3, done }: { goal: number; level?: number; done?: number }) {
+  const n = done ?? goal;
+  const tier = TIERS[Math.min(Math.max(level, 1), 5)];
+  const msg = levelUpMessage(tier.level, n, goal);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] flex justify-center px-4">
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] flex justify-center px-4"
+    >
       <div className="pop flex items-center gap-3 rounded-2xl bg-card px-5 py-3 shadow-lift">
         <Mascot size={36} mood="cheer" />
         <div>
-          <p className="text-sm font-bold text-brandDeep">Xong mục tiêu hôm nay</p>
-          <p className="text-xs text-muted">{goal} câu. Làm thêm vẫn tính điểm.</p>
+          <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
+            <span
+              className={`inline-block h-3 w-3 shrink-0 rounded-full ${fillClass(tier.key)}`}
+              aria-hidden="true"
+            />
+            {msg.title}
+          </p>
+          <p className="text-xs text-muted">{msg.sub}</p>
         </div>
       </div>
     </div>

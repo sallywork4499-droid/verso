@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DIFFICULTY_LABEL } from '@/lib/scoring';
 import useViewportFit from '@/lib/useViewportFit';
+import { tierOf } from '@/lib/goalTier';
 import {
   ALL_LEVELS,
   ANSWER_MIN_ROWS,
@@ -94,7 +95,8 @@ export default function Practice({
   /* ---------- điểm và thưởng ---------- */
   const [doneThisSession, setDoneThisSession] = useState(0);
   const [doneToday, setDoneToday] = useState(initialDone);
-  const [goalHit, setGoalHit] = useState(false);
+  // false: không hiện; số: nấc vừa chạm (1 ngọc trai … 3 đạt mục tiêu … 5 thạch anh tím)
+  const [goalHit, setGoalHit] = useState<number | false>(false);
   const [combo, setCombo] = useState(0);
   const [points, setPoints] = useState(profile.total_points);
   // Bỏ lỡ một ngày thì hiện 0 ngay, không đợi tới câu làm đúng kế tiếp (chỉ đổi cách hiển thị)
@@ -520,9 +522,12 @@ export default function Practice({
     if (typeof res?.doneToday === 'number') {
       const before = doneToday;
       setDoneToday(res.doneToday);
-      // Chỉ ăn mừng đúng lúc vừa chạm mốc, không lặp lại mỗi câu sau đó
-      if (before < profile.daily_goal && res.doneToday >= profile.daily_goal) {
-        setGoalHit(true);
+      // Chỉ ăn mừng đúng lúc vừa chạm mốc, không lặp lại mỗi câu sau đó.
+      // v2.14: mỗi lần lên một viên đá quý mới (ngọc trai → … → thạch anh tím) đều báo.
+      const was = tierOf(before, profile.daily_goal).level;
+      const now = tierOf(res.doneToday, profile.daily_goal).level;
+      if (now >= 1 && now > was) {
+        setGoalHit(now);
         setTimeout(() => setGoalHit(false), 3600);
       }
     }
@@ -809,7 +814,7 @@ export default function Practice({
           onClose={() => setFixing(false)}
         />
       )}
-      {goalHit && <GoalToast goal={profile.daily_goal} />}
+      {goalHit !== false && <GoalToast goal={profile.daily_goal} level={goalHit} done={doneToday} />}
       {badge && <BadgeToast badgeKey={badge} />}
       {notice && <NoticeToast text={notice} />}
     </div>

@@ -8,6 +8,7 @@ import WeakCards from '@/components/WeakCards';
 import type { Card } from '@/lib/types';
 import { badgeLabel, POINT_BADGES, STREAK_BADGES } from '@/lib/scoring';
 import { dateKey, daysBefore, displayStreak } from '@/lib/session';
+import { tierOf, nextTier } from '@/lib/goalTier';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,7 +82,7 @@ export default async function Dashboard() {
           Dài nhất từ trước tới giờ: {profile?.longest_streak ?? 0} ngày
         </p>
         <div className="mt-5">
-          <Calendar logs={logs ?? []} timezone={tz} />
+          <Calendar logs={logs ?? []} timezone={tz} goal={profile?.daily_goal ?? 10} />
         </div>
       </section>
 
@@ -89,7 +90,7 @@ export default async function Dashboard() {
         <Stat value={todayLog?.app_opens ?? 0} label="lần mở app hôm nay" />
         <Stat
           value={`${todayLog?.cards_completed ?? 0}/${profile?.daily_goal ?? 10}`}
-          label="câu hôm nay so với mục tiêu"
+          label={gemLine(todayLog?.cards_completed ?? 0, profile?.daily_goal ?? 10)}
         />
         <Stat value={`${Math.round((todayLog?.seconds_spent ?? 0) / 60)} phút`} label="hôm nay" />
         <Stat value={`${weekMinutes} phút`} label="bảy ngày gần nhất" />
@@ -151,4 +152,12 @@ function Stat({ value, label }: { value: string | number; label: string }) {
       <p className="mt-1 text-xs leading-relaxed text-muted">{label}</p>
     </div>
   );
+}
+
+/** v2.14: dòng phụ dưới số câu hôm nay, nói đang ở viên nào và còn bao xa tới viên sau. */
+function gemLine(done: number, goal: number): string {
+  const t = tierOf(done, goal);
+  const next = nextTier(done, goal);
+  const now = t.level === 0 ? 'câu hôm nay so với mục tiêu' : `câu hôm nay · ${t.label}`;
+  return next ? `${now} · còn ${next.left} câu tới ${next.tier.label}` : `${now} · viên hiếm nhất`;
 }

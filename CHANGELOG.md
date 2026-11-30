@@ -1,5 +1,87 @@
 # Nhật ký phiên bản
 
+## v2.14 — Vòng tròn đá quý: đếm đúng số câu, lên nấc là đổi màu
+
+**Vấn đề.** Vòng tròn mục tiêu đầy ở đúng số câu mục tiêu rồi chỉ hiện ✓. Làm 20 hay 40 câu trông y như nhau, nên không ai biết mình đã làm được bao nhiêu và cũng không có lý do để làm tiếp.
+
+**Giữa vòng luôn hiện số câu thật đã làm hôm nay,** kể cả khi đã vượt mục tiêu (12, 27, 120…). Số có ba chữ số thì chữ tự nhỏ lại cho vừa.
+
+**Mỗi nấc là một viên đá quý.** Màu đậm dần theo số câu và sắc xoay dần một chiều, không nhảy màu đột ngột. Nấc tính theo mục tiêu riêng của từng người:
+
+| Nấc | Số câu (mục tiêu 10) | Viên | Nghĩa |
+| --- | --- | --- | --- |
+| 1 | dưới nửa mục tiêu (1–4) | Ngọc trai | mới khởi động |
+| 2 | từ nửa tới dưới mục tiêu (5–9) | Vàng hồng | sắp tới đích |
+| 3 | 1 tới dưới 2 lần (10–19) | Hổ phách | đạt mục tiêu |
+| 4 | 2 tới dưới 3 lần (20–29) | Hồng ngọc | gấp đôi |
+| 5 | từ 3 lần (30+) | Thạch anh tím | gấp ba, viên hiếm nhất |
+
+Vòng tô chuyển màu chéo như mặt đá. Qua mục tiêu, vòng không dừng ở đầy: vòng hổ phách đã đầy làm nền, vòng hồng ngọc chạy đè lên từ đầu, nên luôn thấy còn bao xa tới viên sau.
+
+**Lên nấc là có hiệu ứng.** Vòng nảy nhẹ và toả một quầng sáng đúng màu viên vừa mở, kèm thông báo như "Gấp đôi mục tiêu · 20 câu, mở khoá Hồng ngọc. Thêm 10 câu là Thạch anh tím." Mỗi viên báo một lần, đúng lúc vừa chạm. Lời "Xong mục tiêu hôm nay" cũ vẫn giữ. Máy bật "giảm chuyển động" thì không có hiệu ứng.
+
+**Trang Tiến độ.** Lịch dùng cùng dải đá quý, có chú thích tên từng viên ứng với bao nhiêu câu. Ô "câu hôm nay" ghi thêm đang ở viên nào và còn bao nhiêu câu tới viên sau. Nấc tính theo mục tiêu đang đặt trong hồ sơ: đổi mục tiêu thì màu của các ngày cũ tính lại theo con số mới, số câu đã làm thì không đổi.
+
+**Một bộ màu cho cả giao diện sáng và tối.** Chữ số ngày trên ô màu đạt chuẩn tương phản ở giữa ô và đủ đọc ở hai đầu dải màu. Ô ngọc trai đủ khác ô chưa làm để ngày làm ít không trông như ngày bỏ.
+
+### An toàn dữ liệu
+
+Không có SQL mới, không đổi cấu trúc database, không ghi thêm gì. Số câu lấy từ đúng cột `daily_logs.cards_completed` và mục tiêu từ `profiles.daily_goal` đã có. Không đổi tên mục nào lưu trên máy, không đổi bộ nhớ đệm offline (`verso-v2`). Không thêm lệnh xoá nào.
+
+### Kiểm tra
+
+Thêm `tests/goaltier.test.ts` cho cách tính nấc, viên kế tiếp ("còn N câu" luôn đúng với mọi mục tiêu thử), cách vẽ vòng, chú thích màu, lời thông báo, và dữ liệu hỏng (mục tiêu 0, số âm). Thêm bài tương phản cho 5 viên đá. Lệnh `npm test` nay chạy đủ cả `safearea`, `v213` và `goaltier`. Đã xem thử trên khung điện thoại ở cả hai giao diện, bấm tăng số câu để xem hiệu ứng lên nấc.
+
+### Ghi chú repo
+
+`CHANGELOG.md` trước đây dừng ở v2.11 vì bản mới hơn được tải lên với tên file là số (`877466`). File này nay gộp lại đủ lịch sử tới v2.13.1. Các file tên số được để nguyên, chưa xoá. Thêm `.gitignore` để không lỡ đưa `node_modules`, `.next` hay file khoá `.env` lên GitHub.
+
+## v2.13.1 — Giữ nguyên toàn bộ dữ liệu, không tự xoá gì
+
+Theo yêu cầu: không xoá bất kỳ dữ liệu nào của người dùng, kể cả dữ liệu app không còn dùng tới.
+
+- Bỏ việc tự dọn tiến độ theo ngày cũ hơn 3 ngày trên máy (mục 5 của v2.13). Mọi mục verso:done:... được giữ nguyên.
+- Bỏ việc xoá đoạn rỗng khi nạp bài bị lỗi (một phần mục 13 của v2.13). Đoạn vừa tạo được giữ lại và chọn sẵn, bấm lưu lại là lưu tiếp vào đúng đoạn đó, không sinh đoạn trùng.
+- Bỏ việc xoá bản nháp khi gặp câu đã bị xoá ở nơi khác.
+- So với v2.12: không thêm một lệnh xoá nào. Những thao tác xoá còn lại đều có từ trước và chỉ chạy khi người dùng tự bấm và xác nhận (xoá đoạn, xoá câu, đăng xuất).
+- Các sửa lỗi khác của v2.13 giữ nguyên.
+
+## v2.13 — Rà soát lượt cuối: 14 lỗi, không đụng dữ liệu cũ
+
+**An toàn dữ liệu.** Không có SQL mới, không đổi cấu trúc database. Giữ nguyên tên mọi mục lưu trên máy (verso:draft, verso:queue, verso:opened, verso:theme, verso:done:...) và tên bộ nhớ đệm offline (verso-v2). (Hai việc xoá tự động ở bản này đã được bỏ ở v2.13.1.)
+
+**Màn hình luyện**
+1. Mở app, câu đầu không còn tự đổi sang câu khác khi lô mới từ server về; chữ đang gõ giữ nguyên.
+2. Nhận xét AI về muộn của câu trước bị bỏ, không hiện và không lưu nhầm sang câu sau.
+3. Bấm Đúng/Chưa đúng mà chưa lưu được (mất mạng, server lỗi): giữ câu lại, báo rõ, bấm lại là lưu. Server cũng báo lỗi thật thay vì im lặng. Câu đã bị xoá ở nơi khác thì tự bỏ qua.
+4. Sang ngày mới khi app còn chạy nền: tự tải lại để vòng mục tiêu, streak, tiến độ tính theo hôm nay. Đang viết dở thì không tải lại.
+5. ~~Tự dọn tiến độ theo ngày cũ hơn 3 ngày~~ (đã bỏ ở v2.13.1).
+6. Lỗi tải câu không còn hiện "Chưa có gì để dịch"; hiện lỗi kèm nút Thử lại. Hết phiên đăng nhập thì về trang đăng nhập.
+7. Streak hiện 0 ngay khi đã bỏ lỡ một ngày (chỉ đổi cách hiển thị), cả ở trang Tiến độ.
+8. Đổi đoạn lúc mất mạng: báo chưa đổi được, giữ lựa chọn khớp với server.
+9. Nút Đúng rồi/Chưa đúng mờ đi và hiện "Đang lưu…" trong lúc lưu.
+
+**Khác**
+10. Chấm bài: bỏ model gemini-3.6-flash-lite (không tồn tại), dùng gemini-3.5-flash-lite trước.
+11. Đổi mục tiêu ngày: vòng tròn ở màn luyện dùng số mới ngay; lưu lỗi thì báo.
+12. "Bảy ngày gần nhất" tính đúng 7 ngày theo lịch.
+13. Nạp bài: hết phiên không còn kẹt "Đang lưu…"; lưu lỗi không để lại đoạn rỗng.
+14. Bản offline chỉ lưu trang tải thành công, không lưu trang lỗi.
+
+Thêm 20 bài kiểm tra (tổng 210) và chạy thử trên trình duyệt các tình huống mạng chậm, AI trả muộn, lưu lỗi, server lỗi, qua nửa đêm.
+
+## v2.12 — Vừa khít màn hình iPhone đời mới (tai thỏ, Dynamic Island)
+
+**Vấn đề.** Trên iPhone 17 Pro, thanh điểm (vòng mục tiêu, 🔥, điểm, Thư viện, Tiến độ) nằm đè lên giờ, sóng và pin. Đáy màn hình thừa một dải trống khác màu dưới nút Kiểm tra. Nguyên nhân: app được phép vẽ tràn lên dưới thanh trạng thái nhưng không chừa chỗ cho nó, và iOS báo chiều cao màn hình hụt đúng bằng phần thanh trạng thái (khoảng 62 điểm).
+
+**Chừa chỗ cho thanh trạng thái và vạch home.** Màn hình luyện, bảng chọn đoạn, bảng sửa câu, các thông báo nổi, nút Lưu ở trang nạp bài và các trang Thư viện, Tiến độ, Đăng nhập đều chừa đúng khoảng an toàn của từng máy. Máy không có tai thỏ thì khoảng này bằng 0, không đổi gì.
+
+**Khung app phủ kín màn hình.** Khi mở từ biểu tượng ngoài màn hình chính và bàn phím đang đóng, khung app lấy đúng chiều cao màn hình thay vì con số hụt iOS báo. Lúc gõ phím vẫn bám vùng còn thấy như v2.11.
+
+**Nền chuyển màu phủ tới đáy.** Lớp nền tách riêng nên không còn dải khác màu ở mép dưới.
+
+**Không đụng tới dữ liệu.** Không có SQL mới, giữ nguyên dữ liệu lưu trên máy và bộ nhớ đệm offline. Thêm 6 bài kiểm tra cho cách tính chiều cao.
+
 ## v2.11 — Nhường chỗ cho đoạn văn khi gõ
 
 **Vấn đề.** v2.9 đã làm bố cục bám đúng vùng màn hình còn thấy, nhưng vẫn giữ nguyên mọi thanh phía trên. Trên iPhone khi bàn phím mở, vùng còn thấy chỉ khoảng 460 điểm ảnh, mà thanh điểm, nút chọn đoạn, ba nút chọn mức, hai dòng phụ, ô nhập và nút Kiểm tra đã ăn hết chừng 408. Đoạn văn còn lại hai dòng.

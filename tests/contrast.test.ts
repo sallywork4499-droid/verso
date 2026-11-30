@@ -62,5 +62,25 @@ for (const [label, C] of [
   check(`chữ phụ trên nền chìm`, C.muted, C.sand);
 }
 
+// v2.14: chữ số ngày trên ô lịch đá quý. Ô tô chuyển màu chéo nên số nằm đúng
+// giữa; đo với màu ở giữa dải. Một bộ màu dùng chung cho giao diện sáng và tối.
+const mix = (a: string, b: string) =>
+  '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+const GEMS: [string, string, string, string][] = [
+  ['ngọc trai', '#F6E2CC', '#E6C3A0', '#5A4130'],
+  ['vàng hồng', '#F9CDB5', '#E99C7C', '#4A2A1C'],
+  ['hổ phách', '#FFC072', '#EE7035', '#3A1E0E'],
+  ['hồng ngọc', '#E0637F', '#A02449', '#FFFFFF'],
+  ['thạch anh tím', '#9878E6', '#5534B4', '#FFFFFF'],
+];
+console.log('\n── Ô lịch đá quý ──');
+for (const [name, a, b, ink] of GEMS) {
+  check(`số ngày trên ô ${name} (giữa dải)`, ink, mix(a, b));
+  check(`số ngày trên ô ${name} (đầu nhạt)`, ink, a, 3);
+  check(`số ngày trên ô ${name} (đầu đậm)`, ink, b, 3);
+}
+// Ô ngọc trai phải khác hẳn ô chưa làm, không thì ngày làm ít trông như ngày bỏ
+check('ô ngọc trai tách khỏi ô chưa làm (sáng)', '#E6C3A0', LIGHT.sand, 1.3);
+
 console.log(`\n${fails === 0 ? 'Tất cả đều đạt.' : `${fails} chỗ chưa đạt.`}\n`);
 process.exit(fails === 0 ? 0 : 1);

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { dateKey } from '@/lib/session';
+import { tierOf, tierRanges, fillClass } from '@/lib/goalTier';
 
 type Log = { log_date: string; cards_completed: number };
 type View = 'month' | 'year';
@@ -19,15 +20,25 @@ const mondayFirst = (jsDay: number) => (jsDay + 6) % 7;
 const pad = (n: number) => String(n).padStart(2, '0');
 const keyOf = (y: number, m0: number, d: number) => `${y}-${pad(m0 + 1)}-${pad(d)}`;
 
-/** Đậm nhạt theo số câu đã làm trong ngày. */
-function tone(n: number) {
-  if (n === 0) return 'bg-sand text-muted';
-  if (n < 3) return 'bg-brand/25 text-brandDeep font-semibold';
-  if (n < 8) return 'bg-brand/70 text-onBrand font-semibold';
-  return 'bg-brand text-onBrand font-bold';
-}
+/**
+ * Màu theo nấc so với mục tiêu ngày (v2.14), cùng dải đá quý với vòng tròn ở màn luyện:
+ * ngọc trai → vàng hồng → hổ phách (đạt) → hồng ngọc (gấp đôi) → thạch anh tím (gấp ba).
+ * Càng nhiều câu màu càng đậm. Mục tiêu dùng con số hiện tại trong hồ sơ, chỉ để tô màu.
+ */
+const tone = (n: number, goal: number) => {
+  const t = tierOf(n, goal);
+  return `${fillClass(t.key)} ${t.level >= 3 ? 'font-bold' : t.level > 0 ? 'font-semibold' : ''}`;
+};
 
-export default function Calendar({ logs, timezone }: { logs: Log[]; timezone: string }) {
+export default function Calendar({
+  logs,
+  timezone,
+  goal = 10,
+}: {
+  logs: Log[];
+  timezone: string;
+  goal?: number;
+}) {
   const today = dateKey(new Date(), timezone);
   const [ty, tm] = today.split('-').map(Number);
 
@@ -100,6 +111,7 @@ export default function Calendar({ logs, timezone }: { logs: Log[]; timezone: st
           today={today}
           countOf={countOf}
           daysIn={daysIn}
+          goal={goal}
         />
       ) : (
         <div className="grid grid-cols-3 gap-3">
@@ -117,7 +129,7 @@ export default function Calendar({ logs, timezone }: { logs: Log[]; timezone: st
                 }`}
               >
                 <p className="mb-1.5 text-xs font-semibold">{label}</p>
-                <MiniMonth year={year} month={m0} today={today} countOf={countOf} daysIn={daysIn} />
+                <MiniMonth year={year} month={m0} today={today} countOf={countOf} daysIn={daysIn} goal={goal} />
                 <p className="mt-1.5 text-[10px] text-muted">
                   {t.active > 0 ? `${t.active} ngày` : '—'}
                 </p>
@@ -127,7 +139,9 @@ export default function Calendar({ logs, timezone }: { logs: Log[]; timezone: st
         </div>
       )}
 
-      <p className="mt-4 border-t border-line pt-3 text-center text-xs text-muted">
+      <Legend goal={goal} />
+
+      <p className="mt-3 border-t border-line pt-3 text-center text-xs text-muted">
         {view === 'month'
           ? (() => {
               const t = totals(year, month);
@@ -156,7 +170,24 @@ type GridProps = {
   today: string;
   countOf: (y: number, m0: number, d: number) => number;
   daysIn: (y: number, m0: number) => number;
+  goal: number;
 };
+
+/** Chú thích màu: mỗi nấc ứng với bao nhiêu câu, tính theo mục tiêu đang đặt. */
+function Legend({ goal }: { goal: number }) {
+  return (
+    <ul className="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[11px] text-muted" aria-label="Chú thích màu">
+      {tierRanges(goal).map(({ tier, text }) => (
+        <li key={tier.key} className="flex items-center gap-1">
+          <span className={`inline-block h-2.5 w-2.5 rounded-full ${fillClass(tier.key)}`} aria-hidden="true" />
+          <span>
+            {tier.label} <span className="tabular-nums">({text})</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function cellsFor(year: number, month: number, daysIn: GridProps['daysIn']) {
   const lead = mondayFirst(new Date(year, month, 1).getDay());
@@ -168,7 +199,7 @@ function cellsFor(year: number, month: number, daysIn: GridProps['daysIn']) {
   return cells;
 }
 
-function MonthGrid({ year, month, today, countOf, daysIn }: GridProps) {
+function MonthGrid({ year, month, today, countOf, daysIn, goal }: GridProps) {
   return (
     <div className="grid grid-cols-7 gap-y-1 text-center">
       {WEEKDAYS.map((w) => (
@@ -183,9 +214,9 @@ function MonthGrid({ year, month, today, countOf, daysIn }: GridProps) {
         return (
           <div key={k} className="flex justify-center py-0.5">
             <div
-              title={`${day}/${month + 1}: ${n} câu`}
+              title={`${day}/${month + 1}: ${n} câu · ${tierOf(n, goal).label}`}
               className={`flex h-9 w-9 items-center justify-center rounded-full text-sm ${
-                k > today ? 'text-muted/40' : tone(n)
+                k > today ? 'text-muted/40' : tone(n, goal)
               } ${k === today ? 'ring-2 ring-brand ring-offset-2 ring-offset-card' : ''}`}
             >
               {day}
@@ -198,23 +229,14 @@ function MonthGrid({ year, month, today, countOf, daysIn }: GridProps) {
 }
 
 /** Tháng thu nhỏ trong chế độ xem cả năm: chỉ chấm, không số. */
-function MiniMonth({ year, month, today, countOf, daysIn }: GridProps) {
+function MiniMonth({ year, month, today, countOf, daysIn, goal }: GridProps) {
   return (
     <div className="grid grid-cols-7 gap-[2px]">
       {cellsFor(year, month, daysIn).map((day, i) => {
         if (day === null) return <span key={`x${i}`} className="aspect-square" />;
         const n = countOf(year, month, day);
         const k = keyOf(year, month, day);
-        const bg =
-          k > today
-            ? 'bg-transparent'
-            : n === 0
-              ? 'bg-sand'
-              : n < 3
-                ? 'bg-brand/30'
-                : n < 8
-                  ? 'bg-brand/60'
-                  : 'bg-brand';
+        const bg = k > today ? 'bg-transparent' : fillClass(tierOf(n, goal).key);
         return (
           <span
             key={k}
