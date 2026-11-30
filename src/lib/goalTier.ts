@@ -3,12 +3,16 @@
  *
  * Mỗi nấc là một viên đá quý. Màu đậm dần theo số câu và sắc xoay dần:
  *
- *   0 câu                  → none      Chưa làm
- *   dưới nửa mục tiêu      → pearl     Ngọc trai       (mới khởi động)
- *   từ nửa tới mục tiêu    → rose      Vàng hồng       (sắp tới đích)
- *   đạt mục tiêu           → amber     Hổ phách        (đạt mục tiêu)
- *   gấp đôi mục tiêu       → ruby      Hồng ngọc       (gấp đôi)
- *   gấp ba trở lên         → amethyst  Thạch anh tím   (gấp ba)
+ *   0 câu                       → none      Chưa làm
+ *   dưới nửa mục tiêu           → pearl     Ngọc trai       (mới khởi động)
+ *   từ nửa tới mục tiêu         → rose      Vàng hồng       (sắp tới đích)
+ *   đạt mục tiêu                → amber     Hổ phách        (đạt mục tiêu)
+ *   vượt mục tiêu 1 bước        → ruby      Hồng ngọc
+ *   vượt mục tiêu 2 bước trở lên→ amethyst  Thạch anh tím
+ *
+ * v2.15: một bước = 10 câu, hoặc bằng mục tiêu nếu mục tiêu dưới 10.
+ * Trước đây là gấp đôi, gấp ba mục tiêu, nên ai đặt 30 câu phải làm 60, 90 câu
+ * mới thấy viên mới. Mục tiêu 5 và 10 câu thì mốc không đổi.
  *
  * Dùng chung cho vòng tròn ở màn luyện, thông báo lên nấc và lịch ở trang
  * Tiến độ, để cùng một màu luôn mang cùng một nghĩa.
@@ -32,29 +36,30 @@ export const TIERS: readonly Tier[] = [
   { level: 1, key: 'pearl', label: 'Ngọc trai', meaning: 'Mới khởi động' },
   { level: 2, key: 'rose', label: 'Vàng hồng', meaning: 'Sắp tới đích' },
   { level: 3, key: 'amber', label: 'Hổ phách', meaning: 'Đạt mục tiêu' },
-  { level: 4, key: 'ruby', label: 'Hồng ngọc', meaning: 'Gấp đôi mục tiêu' },
-  { level: 5, key: 'amethyst', label: 'Thạch anh tím', meaning: 'Gấp ba mục tiêu' },
+  { level: 4, key: 'ruby', label: 'Hồng ngọc', meaning: 'Vượt mục tiêu' },
+  { level: 5, key: 'amethyst', label: 'Thạch anh tím', meaning: 'Vượt xa mục tiêu' },
 ];
 
 /** Mục tiêu hỏng (0, âm, không phải số) thì coi như 1 câu để không chia cho 0. */
 const safeGoal = (goal: number) => (Number.isFinite(goal) && goal >= 1 ? Math.floor(goal) : 1);
 const safeCount = (done: number) => (Number.isFinite(done) ? Math.max(0, Math.floor(done)) : 0);
 
-export function tierOf(done: number, goal: number): Tier {
-  const g = safeGoal(goal);
-  const n = safeCount(done);
-  if (n === 0) return TIERS[0];
-  if (n >= 3 * g) return TIERS[5];
-  if (n >= 2 * g) return TIERS[4];
-  if (n >= g) return TIERS[3];
-  if (n * 2 >= g) return TIERS[2];
-  return TIERS[1];
+/** Số câu mỗi bước sau khi đạt mục tiêu: 10, hoặc bằng mục tiêu nếu mục tiêu nhỏ hơn. */
+export function extraStep(goal: number): number {
+  return Math.min(safeGoal(goal), 10);
 }
 
 /** Số câu tối thiểu để vào từng nấc (1–5) với một mục tiêu cụ thể. */
 export function tierStart(level: number, goal: number): number {
   const g = safeGoal(goal);
-  return [0, 1, Math.ceil(g / 2), g, 2 * g, 3 * g][level] ?? 3 * g;
+  const s = extraStep(g);
+  return [0, 1, Math.ceil(g / 2), g, g + s, g + 2 * s][level] ?? g + 2 * s;
+}
+
+export function tierOf(done: number, goal: number): Tier {
+  const n = safeCount(done);
+  for (let lv = 5; lv >= 1; lv--) if (n >= tierStart(lv, goal)) return TIERS[lv];
+  return TIERS[0];
 }
 
 /** Nấc kế tiếp và còn bao nhiêu câu nữa; null là đã ở nấc cao nhất. */
@@ -92,15 +97,16 @@ export function ringOf(done: number, goal: number): RingDraw {
   if (n < g) {
     return { tier, base: null, fill: tier.key === 'none' ? 'pearl' : (tier.key as GemKey), pct: n / g };
   }
-  if (n >= 3 * g) {
+  const s = extraStep(g);
+  if (n >= g + 2 * s) {
     return { tier, base: 'amethyst', fill: 'amethyst', pct: 1 };
   }
-  const lap = Math.floor(n / g); // 1 hoặc 2
+  const lap = n >= g + s ? 1 : 0; // 0: đang chạy tới hồng ngọc, 1: tới thạch anh tím
   return {
     tier,
-    base: lap === 1 ? 'amber' : 'ruby',
-    fill: lap === 1 ? 'ruby' : 'amethyst',
-    pct: (n - lap * g) / g,
+    base: lap === 0 ? 'amber' : 'ruby',
+    fill: lap === 0 ? 'ruby' : 'amethyst',
+    pct: (n - (g + lap * s)) / s,
   };
 }
 
@@ -134,9 +140,12 @@ export function levelUpMessage(level: number, done: number, goal: number): { tit
     case 3:
       return { title: 'Xong mục tiêu hôm nay', sub: `${g} câu, mở khoá Hổ phách.${tail}` };
     case 4:
-      return { title: 'Gấp đôi mục tiêu', sub: `${done} câu, mở khoá Hồng ngọc.${tail}` };
+      return { title: `Vượt mục tiêu ${extraStep(g)} câu`, sub: `${done} câu, mở khoá Hồng ngọc.${tail}` };
     default:
-      return { title: 'Gấp ba mục tiêu', sub: `${done} câu, mở khoá Thạch anh tím, viên hiếm nhất.` };
+      return {
+        title: `Vượt mục tiêu ${2 * extraStep(g)} câu`,
+        sub: `${done} câu, mở khoá Thạch anh tím, viên hiếm nhất.`,
+      };
   }
 }
 

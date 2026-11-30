@@ -1,5 +1,28 @@
 # Nhật ký phiên bản
 
+## v2.15 — Đá quý đậm hơn, nấc vượt mục tiêu theo bước 10 câu
+
+**Màu đậm và tươi hơn ngay từ nấc đầu.** Sau v2.14, ngọc trai và vàng hồng có màu be nhạt, nên lịch của những ngày làm ít trông nhạt nhoà. Nay ngọc trai là màu đào ấm, vàng hồng và hổ phách rực hơn, gần tông cam đậm ban đầu của app. Thứ tự vẫn nhạt dần lên đậm theo số câu.
+
+**Nấc vượt mục tiêu căn theo mục tiêu của từng người.** Trước đây hồng ngọc ở gấp đôi, thạch anh tím ở gấp ba mục tiêu, nên ai đặt 30 câu phải làm 60, 90 câu mới thấy viên mới. Nay sau khi đạt mục tiêu, cứ thêm một bước là lên một viên. Một bước là 10 câu, hoặc bằng mục tiêu nếu mục tiêu dưới 10.
+
+| Mục tiêu | Hồng ngọc | Thạch anh tím |
+| --- | --- | --- |
+| 5 câu | 10 (như cũ) | 15 (như cũ) |
+| 10 câu | 20 (như cũ) | 30 (như cũ) |
+| 20 câu | 30 (trước: 40) | 40 (trước: 60) |
+| 30 câu | 40 (trước: 60) | 50 (trước: 90) |
+
+Vòng tròn qua mục tiêu chạy theo đúng bước này. Thông báo đổi từ "Gấp đôi/Gấp ba mục tiêu" thành "Vượt mục tiêu 10 câu", "Vượt mục tiêu 20 câu".
+
+### An toàn dữ liệu
+
+Không có SQL, không đổi database, không ghi hay xoá gì. Chỉ đổi màu và cách tính nấc để tô màu. Số câu, điểm, streak giữ nguyên.
+
+### Kiểm tra
+
+Thêm bài cho bước vượt mục tiêu với mục tiêu 5, 10, 20, 30, 200; cập nhật bài tương phản cho bộ màu mới. Đã xem thử vòng tròn và lịch với mục tiêu 20 và 30.
+
 ## v2.14 — Vòng tròn đá quý: đếm đúng số câu, lên nấc là đổi màu
 
 **Vấn đề.** Vòng tròn mục tiêu đầy ở đúng số câu mục tiêu rồi chỉ hiện ✓. Làm 20 hay 40 câu trông y như nhau, nên không ai biết mình đã làm được bao nhiêu và cũng không có lý do để làm tiếp.

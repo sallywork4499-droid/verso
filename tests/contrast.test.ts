@@ -67,11 +67,11 @@ for (const [label, C] of [
 const mix = (a: string, b: string) =>
   '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 const GEMS: [string, string, string, string][] = [
-  ['ngọc trai', '#F6E2CC', '#E6C3A0', '#5A4130'],
-  ['vàng hồng', '#F9CDB5', '#E99C7C', '#4A2A1C'],
-  ['hổ phách', '#FFC072', '#EE7035', '#3A1E0E'],
-  ['hồng ngọc', '#E0637F', '#A02449', '#FFFFFF'],
-  ['thạch anh tím', '#9878E6', '#5534B4', '#FFFFFF'],
+  ['ngọc trai', '#FCD9B6', '#F4B27E', '#4A2A12'],
+  ['vàng hồng', '#FBB08F', '#EE7F5C', '#3F1A0C'],
+  ['hổ phách', '#FFA552', '#E85D1F', '#2E1406'],
+  ['hồng ngọc', '#E8507A', '#9E1B47', '#FFFFFF'],
+  ['thạch anh tím', '#9468EC', '#4B26B5', '#FFFFFF'],
 ];
 console.log('\n── Ô lịch đá quý ──');
 for (const [name, a, b, ink] of GEMS) {
@@ -80,7 +80,7 @@ for (const [name, a, b, ink] of GEMS) {
   check(`số ngày trên ô ${name} (đầu đậm)`, ink, b, 3);
 }
 // Ô ngọc trai phải khác hẳn ô chưa làm, không thì ngày làm ít trông như ngày bỏ
-check('ô ngọc trai tách khỏi ô chưa làm (sáng)', '#E6C3A0', LIGHT.sand, 1.3);
+check('ô ngọc trai tách khỏi ô chưa làm (sáng)', '#F4B27E', LIGHT.sand, 1.3);
 
 console.log(`\n${fails === 0 ? 'Tất cả đều đạt.' : `${fails} chỗ chưa đạt.`}\n`);
 process.exit(fails === 0 ? 0 : 1);

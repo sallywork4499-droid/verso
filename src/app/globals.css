@@ -169,20 +169,21 @@ input {
    giao diện sáng và tối (đã kiểm tra độ tương phản chữ ở giữa ô).
    ============================================================ */
 :root {
-  --gem-pearl-a: 246 226 204;
-  --gem-pearl-b: 230 195 160;
-  --gem-pearl-ink: 90 65 48;
-  --gem-rose-a: 249 205 181;
-  --gem-rose-b: 233 156 124;
-  --gem-rose-ink: 74 42 28;
-  --gem-amber-a: 255 192 114;
-  --gem-amber-b: 238 112 53;
-  --gem-amber-ink: 58 30 14;
-  --gem-ruby-a: 224 99 127;
-  --gem-ruby-b: 160 36 73;
+  /* v2.15: đậm và tươi hơn ngay từ nấc đầu, để ngày làm ít không trông nhạt nhoà */
+  --gem-pearl-a: 252 217 182;
+  --gem-pearl-b: 244 178 126;
+  --gem-pearl-ink: 74 42 18;
+  --gem-rose-a: 251 176 143;
+  --gem-rose-b: 238 127 92;
+  --gem-rose-ink: 63 26 12;
+  --gem-amber-a: 255 165 82;
+  --gem-amber-b: 232 93 31;
+  --gem-amber-ink: 46 20 6;
+  --gem-ruby-a: 232 80 122;
+  --gem-ruby-b: 158 27 71;
   --gem-ruby-ink: 255 255 255;
-  --gem-amethyst-a: 152 120 230;
-  --gem-amethyst-b: 85 52 180;
+  --gem-amethyst-a: 148 104 236;
+  --gem-amethyst-b: 75 38 181;
   --gem-amethyst-ink: 255 255 255;
 }
 
